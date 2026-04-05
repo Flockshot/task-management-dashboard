@@ -1,5 +1,3 @@
-# task-management-dashboard
-Task Management Dashboard
 # Project and Task Management System
 
 ## Overview
@@ -77,7 +75,7 @@ The backend exposes a fully documented RESTful API. Below are the primary endpoi
 
 **1. Clone the repository:**
 ```bash
-git clone <your-repository-url>
+git clone github.com/Flockshot/task-management-dashboard
 cd task-management-dashboard
 ```
 
