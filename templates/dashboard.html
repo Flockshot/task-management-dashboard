@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Dashboard</h2>
+
+<!-- Projects on the left -->
+<div style="float: left; width: 45%; border-right: 2px solid black; padding-right: 10px;">
+    <h3>Projects</h3>
+    <button onclick="document.getElementById('new-project').style.display='block'">+ New Project</button>
+    
+    <div id="new-project" class="project-card" style="display:none;">
+        <h4>Create Project</h4>
+        <input type="text" id="proj-name" placeholder="Name"><br>
+        <textarea id="proj-desc" placeholder="Desc"></textarea><br>
+        <button onclick="createProject()">Create</button>
+        <button onclick="document.getElementById('new-project').style.display='none'">Cancel</button>
+    </div>
+
+    <!-- Larger font for projects list -->
+    <ul id="projects-list" style="font-size: 1.5em; padding-left: 20px;"></ul>
+
+    <br><hr><br>
+    <a href="/change-password">Change Password</a>
+</div>
+
+<!-- Clear float so tasks sit underneath the projects area layout but centered -->
+<div style="clear: both; padding-top: 40px;"></div>
+
+<!-- Tasks underneath, centered, smaller font size -->
+<div style="text-align: center; font-size: 0.85em; border-top: 2px solid black; padding-top: 20px;">
+    <h3 id="current-project">Select a project</h3>
+    <p id="current-project-desc" style="display:none; margin-bottom: 15px;"></p>
+    <button id="edit-proj-btn" style="display:none; margin: 0 auto 5px auto;" onclick="editProject()">Edit Project</button>
+    <button id="del-proj-btn" style="display:none; margin: 0 auto; color: red;" onclick="deleteProject()">Delete Project</button>
+    
+    <div id="tasks-area" style="display:none; margin-top: 20px;">
+        <hr>
+        <h4>Tasks</h4>
+        <button onclick="document.getElementById('new-task').style.display='block'">+ Add Task</button>
+        
+        <div id="new-task" class="task-card" style="display:none; margin: 20px auto; width: 300px; text-align: left;">
+            <h4>Create Task</h4>
+            <input type="text" id="task-title" placeholder="Title" style="width: 100%;"><br>
+            <textarea id="task-desc" placeholder="Desc" style="width: 100%;"></textarea><br>
+            <select id="task-status" style="width: 100%;">
+                <option value="To Do">To Do</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Done">Done</option>
+            </select><br>
+            <button onclick="createTask()">Create</button>
+            <button onclick="document.getElementById('new-task').style.display='none'">Cancel</button>
+        </div>
+
+        <ul id="tasks-list" style="list-style-type: none; padding: 0; width: 60%; margin: 0 auto;"></ul>
+    </div>
+</div>
+
+<script>
+var token = localStorage.getItem('token');
+if (!token) window.location.href = '/login';
+
+var headers = {
+    'Authorization': 'Bearer ' + token,
+    'Content-Type': 'application/json'
+};
+
+var currentProjectId = null;
+var currentProjectName = "";
+var currentProjectDesc = "";
+
+function loadProjects() {
+    fetch('/api/projects/', { headers: headers })
+    .then(function(res) {
+        if (res.status === 401) { logout(); return Promise.reject(); }
+        return res.json();
+    }).then(function(data) {
+        var str = '';
+        for (var i = 0; i < data.length; i++) {
+            var pName = data[i].name ? data[i].name.replace(/'/g, "\\'") : '';
+            var pDesc = data[i].description ? data[i].description.replace(/'/g, "\\'") : '';
+            str += '<li><a href="#" style="color: black;" onclick="selectProject(' + data[i].id + ', \'' + pName + '\', \'' + pDesc + '\')">' + data[i].name + '</a></li>';
+        }
+        document.getElementById('projects-list').innerHTML = str;
+    });
+}
+
+function selectProject(id, name, desc) {
+    currentProjectId = id;
+    currentProjectName = name;
+    currentProjectDesc = desc;
+    document.getElementById('current-project').innerText = name;
+    var descEl = document.getElementById('current-project-desc');
+    descEl.innerText = desc ? desc : "No description provided.";
+    descEl.style.display = 'block';
+    document.getElementById('tasks-area').style.display = 'block';
+    document.getElementById('edit-proj-btn').style.display = 'block';
+    document.getElementById('del-proj-btn').style.display = 'block';
+    loadTasks();
+}
+
+function createProject() {
+    var name = document.getElementById('proj-name').value;
+    var desc = document.getElementById('proj-desc').value;
+    fetch('/api/projects/', {
+        method: 'POST', headers: headers,
+        body: JSON.stringify({ name: name, description: desc })
+    }).then(function(res) {
+        if (res.ok) {
+            document.getElementById('proj-name').value = '';
+            document.getElementById('proj-desc').value = '';
+            document.getElementById('new-project').style.display = 'none';
+            loadProjects();
+        } else { alert("Failed to create project"); }
+    });
+}
+
+function editProject() {
+    var newName = prompt("Enter new project name:", currentProjectName);
+    if (newName === null) return; 
+
+    var newDesc = prompt("Enter new project description:", currentProjectDesc);
+    
+    var payload = {};
+    if (newName !== "") payload.name = newName;
+    if (newDesc !== null) payload.description = newDesc;
+
+    fetch('/api/projects/' + currentProjectId, {
+        method: 'PATCH', headers: headers,
+        body: JSON.stringify(payload)
+    }).then(function(res) {
+        if (res.ok) {
+            currentProjectName = newName;
+            currentProjectDesc = newDesc;
+            document.getElementById('current-project').innerText = newName;
+            document.getElementById('current-project-desc').innerText = newDesc ? newDesc : "No description provided.";
+            loadProjects();
+        } else {
+            alert("Failed to update project. Name cannot be empty.");
+        }
+    });
+}
+
+function deleteProject() {
+    if (!confirm("Delete project?")) return;
+    fetch('/api/projects/' + currentProjectId, { method: 'DELETE', headers: headers })
+    .then(function(res) {
+        if (res.ok) {
+            currentProjectId = null;
+            document.getElementById('current-project').innerText = "Select a project";
+            document.getElementById('current-project-desc').style.display = 'none';
+            document.getElementById('tasks-area').style.display = 'none';
+            document.getElementById('edit-proj-btn').style.display = 'none';
+            document.getElementById('del-proj-btn').style.display = 'none';
+            loadProjects();
+        }
+    });
+}
+
+function loadTasks() {
+    fetch('/api/projects/' + currentProjectId + '/tasks/', { headers: headers })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var str = '';
+        for (var i = 0; i < data.length; i++) {
+            var tTitle = data[i].title ? data[i].title.replace(/'/g, "\\'") : '';
+            var tDesc = data[i].description ? data[i].description.replace(/'/g, "\\'") : '';
+            var tStatus = data[i].status ? data[i].status.replace(/'/g, "\\'") : '';
+
+            str += '<li class="task-card" style="text-align: left;">';
+            str += '<strong>' + data[i].title + '</strong> - <em>' + data[i].status + '</em><br>';
+            if (data[i].description) { str += data[i].description + '<br>'; }
+            
+            str += '<br><hr style="margin: 10px 0;">';
+            str += '<button onclick="editTask(' + data[i].id + ', \'' + tTitle + '\', \'' + tDesc + '\', \'' + tStatus + '\')">Edit Task</button> ';
+            str += '<button style="color: red;" onclick="deleteTask(' + data[i].id + ')">Delete</button>';
+            str += '</li>';
+        }
+        document.getElementById('tasks-list').innerHTML = str;
+    });
+}
+
+function createTask() {
+    var title = document.getElementById('task-title').value;
+    var desc = document.getElementById('task-desc').value;
+    var status = document.getElementById('task-status').value;
+    fetch('/api/projects/' + currentProjectId + '/tasks/', {
+        method: 'POST', headers: headers,
+        body: JSON.stringify({ title: title, description: desc, status: status })
+    }).then(function(res) {
+        if (res.ok) {
+            document.getElementById('task-title').value = '';
+            document.getElementById('task-desc').value = '';
+            document.getElementById('new-task').style.display = 'none';
+            loadTasks();
+        } else { alert("Failed to add task"); }
+    });
+}
+
+function editTask(id, oldTitle, oldDesc, oldStatus) {
+    var newTitle = prompt("Enter new task title:", oldTitle);
+    if (newTitle === null) return; 
+
+    var newDesc = prompt("Enter new task description:", oldDesc);
+    var newStatus = prompt("Enter new status (To Do, In Progress, Done):", oldStatus);
+    
+    var payload = {};
+    if (newTitle !== "") payload.title = newTitle;
+    if (newDesc !== null) payload.description = newDesc;
+    if (newStatus !== null && newStatus !== "") payload.status = newStatus;
+
+    fetch('/api/projects/' + currentProjectId + '/tasks/' + id, {
+        method: 'PATCH', headers: headers,
+        body: JSON.stringify(payload)
+    }).then(function(res) {
+        if (res.ok) loadTasks();
+        else alert("Failed to update task. Check your inputs.");
+    });
+}
+
+function deleteTask(id) {
+    if (!confirm("Delete task?")) return;
+    fetch('/api/projects/' + currentProjectId + '/tasks/' + id, { method: 'DELETE', headers: headers })
+    .then(function(res) {
+        if (res.ok) loadTasks();
+    });
+}
+
+loadProjects();
+</script>
+{% endblock %}

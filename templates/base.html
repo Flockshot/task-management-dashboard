@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Project Management Demo</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <div>
+        <a href="/">Home</a> |
+        <a href="/login" id="nav-login">Login</a> |
+        <a href="/signup" id="nav-signup">Sign Up</a>
+        <button onclick="logout()" id="nav-logout" style="display:none;">Logout</button>
+    </div>
+    <hr>
+
+    {% block content %}{% endblock %}
+
+    <script>
+        if (localStorage.getItem('token')) {
+            document.getElementById('nav-login').style.display = 'none';
+            document.getElementById('nav-signup').style.display = 'none';
+            document.getElementById('nav-logout').style.display = 'inline';
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login';
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+
+</html>

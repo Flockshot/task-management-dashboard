@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Login</h2>
+<form id="login-form">
+    <label>Username:</label><br>
+    <input type="text" id="username"><br>
+    
+    <label>Password:</label><br>
+    <input type="password" id="password"><br><br>
+    
+    <button type="submit">Log In</button>
+</form>
+<a href="/forget-password">Forgot password?</a>
+
+<script>
+document.getElementById('login-form').onsubmit = function(event) {
+    event.preventDefault();
+    var data = new URLSearchParams();
+    data.append('username', document.getElementById('username').value);
+    data.append('password', document.getElementById('password').value);
+
+    fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: data
+    }).then(function(response) {
+        if (response.ok) {
+            return response.json();
+        } else {
+            alert('Login failed');
+            throw new Error('Login failed');
+        }
+    }).then(function(data) {
+        localStorage.setItem('token', data.access_token);
+        window.location.href = '/';
+    }).catch(function(error) {
+        console.error(error);
+    });
+};
+</script>
+{% endblock %}

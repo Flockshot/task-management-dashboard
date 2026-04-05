@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Sign Up</h2>
+<form id="signup-form">
+    <label>Username:</label><br>
+    <input type="text" id="username"><br>
+    
+    <label>Email:</label><br>
+    <input type="email" id="email"><br>
+    
+    <label>Password:</label><br>
+    <input type="password" id="password"><br><br>
+    
+    <button type="submit">Sign Up</button>
+</form>
+
+<script>
+document.getElementById('signup-form').onsubmit = function(e) {
+    e.preventDefault();
+    
+    fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            username: document.getElementById('username').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value
+        })
+    }).then(function(res) {
+        if (res.ok) {
+            alert("Signed up successfully! Please log in.");
+            window.location.href = '/login';
+        } else {
+            alert("Sign up failed! Please check your inputs.");
+        }
+    });
+};
+</script>
+{% endblock %}
